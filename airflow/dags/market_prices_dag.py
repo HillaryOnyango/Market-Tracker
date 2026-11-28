@@ -55,7 +55,7 @@ ON CONFLICT (asset_type, symbol, snapshot_date) DO UPDATE SET
 @dag(
     dag_id="market_prices_daily",
     description="Daily snapshot of top 10 cryptos and 20 major stocks",
-    schedule="@daily",
+    schedule="0 6 * * *",
     start_date=datetime(2025, 1, 1),
     catchup=False,
     max_active_runs=1,
