@@ -6,6 +6,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 from airflow.decorators import dag, task
+from airflow.exceptions import AirflowFailException
+from market_checks import validate_rows
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 
 log = logging.getLogger(__name__)
@@ -152,10 +154,107 @@ def market_prices_daily():
         log.info("Upserted %d rows", len(records))
         return len(records)
 
+    @task
+    def validate(crypto: list[dict], stocks: list[dict]) -> None:
+        """Fail the run (and keep bad data out of Postgres) if any quality check trips."""
+        problems = validate_rows(crypto, stocks)
+        if problems:
+            for p in problems:
+                log.error("Data quality: %s", p)
+            raise AirflowFailException(
+                f"{len(problems)} data quality problem(s); nothing was loaded. First: {problems[0]}"
+            )
+        log.info("Data quality checks passed (%d crypto, %d stock rows)", len(crypto), len(stocks))
+
     tables = create_tables()
     c, s = fetch_crypto(), fetch_stocks()
     tables >> [c, s]
-    load(c, s)
+    validate(c, s) >> load(c, s)
 
 
 market_prices_daily()
+
+
+# --------------------------------------------------------------------------------------
+# One-off backfill: trigger manually from the Airflow UI to load price history.
+# Uses Yahoo Finance for both stocks and cryptos (e.g. BTC-USD). Existing rows are never
+# overwritten (ON CONFLICT DO NOTHING), so it is safe to run more than once.
+# --------------------------------------------------------------------------------------
+BACKFILL_INSERT = """
+INSERT INTO prices
+    (asset_type, symbol, name, snapshot_date, price_usd, change_24h_pct, market_cap, volume_24h)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+ON CONFLICT (asset_type, symbol, snapshot_date) DO NOTHING;
+"""
+
+DEFAULT_CRYPTO = ["BTC", "ETH", "USDT", "XRP", "BNB", "SOL", "USDC", "DOGE", "TRX", "ADA"]
+
+
+@dag(
+    dag_id="market_prices_backfill",
+    description="Manual one-off: load historical daily prices for the tracked assets",
+    schedule=None,
+    start_date=datetime(2025, 1, 1),
+    catchup=False,
+    params={"period": "1y"},  # any yfinance period: 1mo, 3mo, 6mo, 1y, 2y ...
+    tags=["crypto", "stocks", "market", "backfill"],
+)
+def market_prices_backfill():
+    @task
+    def create_tables() -> None:
+        PostgresHook(postgres_conn_id=CONN_ID).run(DDL)
+
+    @task
+    def backfill(**context) -> int:
+        import yfinance as yf
+
+        period = context["params"]["period"]
+        hook = PostgresHook(postgres_conn_id=CONN_ID)
+        crypto = [
+            r[0] for r in hook.get_records(
+                "SELECT DISTINCT symbol FROM prices WHERE asset_type = 'crypto'"
+            )
+        ] or DEFAULT_CRYPTO
+
+        assets = [("stock", s, s) for s in STOCKS] + [("crypto", c, f"{c}-USD") for c in crypto]
+        tickers = [a[2] for a in assets]
+        hist = yf.download(
+            tickers, period=period, interval="1d", group_by="ticker",
+            auto_adjust=True, progress=False, threads=True,
+        )
+
+        records = []
+        for asset_type, symbol, ticker in assets:
+            try:
+                df = hist[ticker].dropna(subset=["Close"])
+            except KeyError:
+                log.warning("No data for %s", ticker)
+                continue
+            change = df["Close"].pct_change() * 100
+            for ts, row in df.iterrows():
+                pct = change.loc[ts]
+                records.append((
+                    asset_type, symbol, symbol, ts.date().isoformat(),
+                    float(row["Close"]), None if pd_isna(pct) else float(pct),
+                    None, float(row["Volume"]),
+                ))
+
+        if not records:
+            raise ValueError("Backfill produced no rows")
+        conn = hook.get_conn()
+        try:
+            with conn, conn.cursor() as cur:
+                cur.executemany(BACKFILL_INSERT, records)
+        finally:
+            conn.close()
+        log.info("Backfilled %d rows (existing days left untouched)", len(records))
+        return len(records)
+
+    create_tables() >> backfill()
+
+
+def pd_isna(value) -> bool:
+    return value != value  # NaN check without importing pandas at DAG-parse time
+
+
+market_prices_backfill()
