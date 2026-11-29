@@ -94,3 +94,10 @@ docker compose down -v                   # stop and delete all data
 
 <img width="1851" height="864" alt="image" src="https://github.com/user-attachments/assets/2eb024e8-c821-4c06-bfd8-45a25d0a0fd7" />
 
+
+
+**With historical Data, after 3 days of data being collected**
+
+<img width="1585" height="841" alt="image" src="https://github.com/user-attachments/assets/0ec9df7f-a443-4682-ad88-fb2afb679b09" />
+
+
