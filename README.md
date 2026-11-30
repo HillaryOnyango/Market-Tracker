@@ -101,3 +101,7 @@ docker compose down -v                   # stop and delete all data
 <img width="1585" height="841" alt="image" src="https://github.com/user-attachments/assets/0ec9df7f-a443-4682-ad88-fb2afb679b09" />
 
 
+With More Price History Include, here is the outlook: 
+<img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/2cd92bda-8a43-4671-876b-f20c7aa48f56" />
+
+
