@@ -77,3 +77,27 @@ docker compose down -v                   # stop and delete all data
 - Stock prices change only on trading days; weekend runs repeat the last close.
 - Edit the `STOCKS` list in the DAG to track different tickers.
 - Data comes from free public sources and is for information only, not financial advice.
+
+
+**Snippets**
+
+
+<img width="1851" height="864" alt="image" src="https://github.com/user-attachments/assets/46933a79-0fab-42ec-9ecd-91f343928f05" />
+
+
+
+
+<img width="1851" height="864" alt="image" src="https://github.com/user-attachments/assets/6b90ae7d-1102-48e6-92d7-dc591150b6d5" />
+
+
+
+
+<img width="1851" height="864" alt="image" src="https://github.com/user-attachments/assets/2eb024e8-c821-4c06-bfd8-45a25d0a0fd7" />
+
+
+
+**With historical Data, after 3 days of data being collected**
+
+<img width="1585" height="841" alt="image" src="https://github.com/user-attachments/assets/0ec9df7f-a443-4682-ad88-fb2afb679b09" />
+
+
