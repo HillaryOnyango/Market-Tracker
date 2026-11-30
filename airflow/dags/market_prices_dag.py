@@ -8,6 +8,7 @@ import requests
 from airflow.decorators import dag, task
 from airflow.exceptions import AirflowFailException
 from market_checks import validate_rows
+from alerts import notify_failure
 from airflow.providers.postgres.hooks.postgres import PostgresHook
 
 log = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ ON CONFLICT (asset_type, symbol, snapshot_date) DO UPDATE SET
     start_date=datetime(2025, 1, 1),
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 3, "retry_delay": timedelta(minutes=5)},
+    default_args={"retries": 3, "retry_delay": timedelta(minutes=5), "on_failure_callback": notify_failure},
     tags=["crypto", "stocks", "market"],
 )
 def market_prices_daily():
@@ -197,6 +198,7 @@ DEFAULT_CRYPTO = ["BTC", "ETH", "USDT", "XRP", "BNB", "SOL", "USDC", "DOGE", "TR
     start_date=datetime(2025, 1, 1),
     catchup=False,
     params={"period": "1y"},  # any yfinance period: 1mo, 3mo, 6mo, 1y, 2y ...
+    default_args={"on_failure_callback": notify_failure},
     tags=["crypto", "stocks", "market", "backfill"],
 )
 def market_prices_backfill():
@@ -229,6 +231,9 @@ def market_prices_backfill():
                 df = hist[ticker].dropna(subset=["Close"])
             except KeyError:
                 log.warning("No data for %s", ticker)
+                continue
+            if df.empty:
+                log.warning("No Yahoo history for %s, skipping", ticker)
                 continue
             change = df["Close"].pct_change() * 100
             for ts, row in df.iterrows():

@@ -8,6 +8,12 @@ x-airflow-common: &airflow-common
     AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
     # Connection used by the DAG to write market data
     AIRFLOW_CONN_MARKET_DB: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/market
+    ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+    ALERT_SMTP_USER: ${ALERT_SMTP_USER:-}
+    ALERT_SMTP_PASSWORD: ${ALERT_SMTP_PASSWORD:-}
+    ALERT_SMTP_HOST: ${ALERT_SMTP_HOST:-}
+    ALERT_SMTP_PORT: ${ALERT_SMTP_PORT:-}
+    ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
   volumes:
     - ./airflow/dags:/opt/airflow/dags
     - airflow-logs:/opt/airflow/logs
