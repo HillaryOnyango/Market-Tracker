@@ -105,3 +105,16 @@ With More Price History Include, here is the outlook:
 <img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/2cd92bda-8a43-4671-876b-f20c7aa48f56" />
 
 
+Analytics 
+<img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/682fef12-7a24-4427-9f8e-9502abbe1de1" />
+
+
+<img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/8ec6265f-cfca-4178-b140-7526a5465639" />
+
+<img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/aab1e8bc-5766-4acb-b85f-e63b7fad8cbf" />
+
+
+<img width="1827" height="920" alt="image" src="https://github.com/user-attachments/assets/bf92a397-1529-4e70-8068-4fb8471e8809" />
+
+
+
